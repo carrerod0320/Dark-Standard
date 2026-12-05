@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
   const STORAGE_KEY = "drkstndrd_bag";
-  // Paste your live Render server URL here once deployed (e.g., "https://onrender.com")
+  // Replace with your exact Render URL once deployed
   const BACKEND_URL = "https://onrender.com";
 
   let bag = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
@@ -210,5 +210,8 @@ document.addEventListener("DOMContentLoaded", () => {
       checkoutBtn.textContent = "PROCEED TO CHECKOUT";
       checkoutBtn.disabled = false;
     }
+  });
+});
+
   });
 });
