@@ -9,6 +9,17 @@ try {
 
 const app = express();
 
+// Official server-side price list (visitors cannot edit these in their browser)
+const OFFICIAL_CATALOG = {
+  "DRKSTNDRD Heavyweight Pump Cover": 42,
+  "DS Sculpt Compression Top": 38,
+  "5-Inch Iron Lifting Shorts": 40,
+  "Raw Cut High-Density Stringer": 32,
+  "DRKSTNDRD Open-Hem Baggy Sweats": 58,
+  "DRKSTNDRD Heavyweight Hoodie": 68,
+  "DRKSTNDRD Cuffed Taper Sweats": 56,
+};
+
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
@@ -27,7 +38,7 @@ app.post("/create-checkout-session", async (req, res) => {
     const secretKey = process.env.STRIPE_SECRET_KEY;
     if (!secretKey) {
       return res.status(400).json({
-        error: "Missing STRIPE_SECRET_KEY. Add it to your .env file locally or Render Environment Variables.",
+        error: "Missing STRIPE_SECRET_KEY in environment settings.",
       });
     }
 
@@ -37,16 +48,25 @@ app.post("/create-checkout-session", async (req, res) => {
       return res.status(400).json({ error: "Your bag is empty." });
     }
 
-    const lineItems = items.map((item) => ({
-      price_data: {
-        currency: "usd",
-        product_data: {
-          name: `${item.name} - ${item.color} / Size ${item.size}`,
+    const lineItems = items.map((item) => {
+      const verifiedPrice = OFFICIAL_CATALOG[item.name];
+      if (!verifiedPrice) {
+        throw new Error(`Invalid product detected: ${item.name}`);
+      }
+
+      const safeQty = Math.max(1, Math.min(20, Math.floor(Number(item.qty) || 1)));
+
+      return {
+        price_data: {
+          currency: "usd",
+          product_data: {
+            name: `${item.name} - ${item.color} / Size ${item.size}`,
+          },
+          unit_amount: Math.round(verifiedPrice * 100),
         },
-        unit_amount: Math.round(Number(item.price) * 100),
-      },
-      quantity: Number(item.qty),
-    }));
+        quantity: safeQty,
+      };
+    });
 
     const origin =
       req.headers.origin && req.headers.origin.startsWith("http")
